@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-// Run after npm run build. Loopback fixtures only: no external network requests
-// and no real credentials are used.
+// Run after npm run build. Loopback fixtures and a mocked fetch only: no external
+// network requests and no real credentials are used.
 const server = fileURLToPath(new URL('../build/index.js', import.meta.url));
+const preload = fileURLToPath(new URL('./mock-upload-fetch.cjs', import.meta.url));
 const KEY = 'offline-test-only';
 
 async function listen(handler) {
@@ -17,9 +21,9 @@ async function listen(handler) {
   return { requests, origin: `http://127.0.0.1:${srv.address().port}`, port: srv.address().port, close: () => { srv.closeAllConnections(); srv.close(); } };
 }
 
-async function withClient(env, run) {
+async function withClient(env, run, nodeArgs = []) {
   const client = new Client({ name: 'offline-request-regression', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env: { BILLBOARDBUG_API_KEY: KEY, ...env } }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [...nodeArgs, server], env: { BILLBOARDBUG_API_KEY: KEY, ...env } }));
   try { return await run(client); } finally { await client.close(); }
 }
 
@@ -55,6 +59,45 @@ test('unsafe API base URLs are refused before any request', { timeout: 30000 }, 
       assert(!text(result).includes('secret'));
     });
   }
+});
+
+test('API base host is limited to billboardbug.com unless explicitly opted out', { timeout: 30000 }, async () => {
+  const call = (env) => withClient(env, (client) => client.callTool({ name: 'list_my_deals', arguments: {} }));
+  for (const base of [
+    'https://offline.invalid',
+    'https://billboardbug.com.evil.example',
+    'https://evilbillboardbug.com',
+    'https://billboardbug.com.',
+    'https://billboardbug.com@evil.example',
+    'https://127.0.0.1.evil.example',
+  ]) {
+    for (const optOut of [undefined, '0', 'true']) {
+      const result = await call({ BILLBOARDBUG_API_BASE: base, ...(optOut === undefined ? {} : { BILLBOARDBUG_ALLOW_CUSTOM_API_BASE: optOut }) });
+      assert.equal(result.isError, true, base);
+      assert.match(text(result), /host must be billboardbug\.com|must not contain credentials/, base);
+    }
+  }
+  const optedOutHttp = await call({ BILLBOARDBUG_API_BASE: 'http://offline.invalid', BILLBOARDBUG_ALLOW_CUSTOM_API_BASE: '1' });
+  assert.match(text(optedOutHttp), /must use https/, 'The opt-out must not allow plain http');
+
+  // Accepted hosts are exercised through the fetch mock, so nothing leaves this machine.
+  const dir = await mkdtemp(join(tmpdir(), 'bbb-base-'));
+  const trace = join(dir, 'fetch.jsonl');
+  try {
+    const accepted = [
+      ['https://billboardbug.com', {}],
+      ['https://east-us-api.billboardbug.com/', {}],
+      ['https://offline.invalid', { BILLBOARDBUG_ALLOW_CUSTOM_API_BASE: '1' }],
+    ];
+    for (const [base, extra] of accepted) {
+      const origin = new URL(base).origin;
+      const env = { BILLBOARDBUG_API_BASE: base, BILLBOARDBUG_TEST_TRACE: trace, BILLBOARDBUG_TEST_ORIGIN: origin, ...extra };
+      const result = await withClient(env, (client) => client.callTool({ name: 'upload_media', arguments: { category: 'post-image', base64Data: 'c2FmZQ==', fileName: 'safe.png' } }), ['--require', preload]);
+      assert.notEqual(result.isError, true, `${base}: ${text(result)}`);
+    }
+    const seen = (await readFile(trace, 'utf8')).trim().split('\n').map((line) => JSON.parse(line).origin);
+    assert.deepEqual(seen, accepted.map(([base]) => new URL(base).origin));
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test('error output never echoes the API key', { timeout: 30000 }, async () => {

@@ -6,12 +6,14 @@ import { extname, resolve } from "node:path";
 import { readMediaFile, decodeMediaBase64, MAX_BASE64_CHARS } from "./media.js";
 
 const DEFAULT_BASE = "https://east-us-api.billboardbug.com";
+const API_DOMAIN = "billboardbug.com";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_CATEGORY = "ce8f8f8f-8f8f-8f8f-8f8f-8f8f8f8f8f8f";
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 
-// The API key is sent to this origin on every request, so it must be HTTPS
-// (plain HTTP is accepted only for loopback development servers).
+// The API key is sent to this origin on every request, so it must be an HTTPS
+// BillboardBug host (plain HTTP is accepted only for loopback development servers).
+// BILLBOARDBUG_ALLOW_CUSTOM_API_BASE=1 lifts the host restriction, not the HTTPS one.
 function apiBase(): string {
   let url: URL;
   try { url = new URL(process.env.BILLBOARDBUG_API_BASE || DEFAULT_BASE); }
@@ -22,6 +24,10 @@ function apiBase(): string {
   }
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("BILLBOARDBUG_API_BASE must not contain credentials, a query string or a fragment");
+  }
+  const trusted = loopback || url.hostname === API_DOMAIN || url.hostname.endsWith(`.${API_DOMAIN}`);
+  if (!trusted && process.env.BILLBOARDBUG_ALLOW_CUSTOM_API_BASE !== "1") {
+    throw new Error(`BILLBOARDBUG_API_BASE host must be ${API_DOMAIN} or one of its subdomains (set BILLBOARDBUG_ALLOW_CUSTOM_API_BASE=1 to send the API key to another https host)`);
   }
   return url.origin + url.pathname.replace(/\/+$/, "");
 }

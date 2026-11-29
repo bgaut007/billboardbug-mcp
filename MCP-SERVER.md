@@ -27,6 +27,8 @@ Works with any MCP-capable agent (Claude, ChatGPT, Cursor, Grok-based agents, Op
 }
 ```
 
+`BILLBOARDBUG_API_BASE` is optional and only accepts `https://` hosts under `billboardbug.com` (plus loopback for development). Setting `BILLBOARDBUG_ALLOW_CUSTOM_API_BASE=1` allows another `https://` host, which will then receive the API key; see the README.
+
 ## Tools
 
 | Tool | What it does |
