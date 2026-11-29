@@ -15,6 +15,7 @@
   ],
   "scripts": {
     "build": "tsc && chmod +x build/index.js",
+    "test": "node --test test/media-security.mjs test/upload-handler-security.mjs test/api-request-security.mjs",
     "smoke": "node test/smoke.mjs",
     "prepublishOnly": "npm run build"
   },

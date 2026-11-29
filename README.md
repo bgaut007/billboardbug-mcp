@@ -16,6 +16,9 @@ A repository version or successful CI build is not proof that a release has been
 - Symlinks, traversal outside the media root, non-regular files and unsupported media extensions are rejected. Exactly one upload source is required.
 - Keep the media directory private, free of secrets and unwritable by untrusted local processes. Path checks are not an OS sandbox against hostile concurrent directory replacement or same-user processes.
 - Unsupported safe-file-opening platforms must use base64. Linux descriptor-path checks require `/proc/self/fd`. Local-file behavior has not been validated on Windows or macOS.
+- `BILLBOARDBUG_API_BASE` must be an `https://` URL without credentials, query string or fragment (`http://` is accepted only for `localhost`, `127.0.0.1` and `[::1]`). The API key is sent to that origin, so only set it to a BillboardBug API host you trust; the host name itself is not restricted.
+- HTTP redirects from the API are refused rather than followed, so the API key is never forwarded to another URL. Requests time out after 120 seconds (`BILLBOARDBUG_HTTP_TIMEOUT_MS` overrides this).
+- Coordinates must be valid latitude/longitude, hours must be valid `HH:MM` times, generated image sizes must be 1 to 4096 pixels, and a chirp needs text, an image or a video. Invalid input is rejected before any API request.
 - Dependency updates include a Zod major-version change. Existing helper and mocked upload regressions do not establish exhaustive compatibility for all tool inputs or production behavior.
 
 ## Build from a reviewed checkout
@@ -58,7 +61,9 @@ The bundle workflow installs the committed lockfile without lifecycle scripts, a
 
 Credential-signature heuristics are not a complete secret scan. The checks do not establish formal MCPB schema conformance, bundle signature verification, desktop-host integration, Windows/macOS behavior or production upload success. GitHub Actions artifacts and candidate receipts are not releases.
 
-Public API response redaction, per-action authorization, API-base restrictions and broader gateway/database security remain separate review work.
+`npm test` runs the offline helper, mocked upload and loopback request-security tests. `npm run smoke` calls the live API and is not part of validation.
+
+Public API response redaction, per-action authorization, an API-base host allowlist and broader gateway/database security remain separate review work. API responses are returned to the agent as-is and may contain text written by other users; treat them as untrusted data.
 
 ## License and responsible use
 
