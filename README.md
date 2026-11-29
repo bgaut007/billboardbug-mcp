@@ -16,7 +16,7 @@ A repository version or successful CI build is not proof that a release has been
 - Symlinks, traversal outside the media root, non-regular files and unsupported media extensions are rejected. Exactly one upload source is required.
 - Keep the media directory private, free of secrets and unwritable by untrusted local processes. Path checks are not an OS sandbox against hostile concurrent directory replacement or same-user processes.
 - Unsupported safe-file-opening platforms must use base64. Linux descriptor-path checks require `/proc/self/fd`. Local-file behavior has not been validated on Windows or macOS.
-- `BILLBOARDBUG_API_BASE` must be an `https://` URL without credentials, query string or fragment (`http://` is accepted only for `localhost`, `127.0.0.1` and `[::1]`). The API key is sent to that origin, so only set it to a BillboardBug API host you trust; the host name itself is not restricted.
+- `BILLBOARDBUG_API_BASE` must be an `https://` URL without credentials, query string or fragment (`http://` is accepted only for `localhost`, `127.0.0.1` and `[::1]`). The API key is sent to that origin, so the host must be `billboardbug.com` or one of its subdomains (loopback hosts are also accepted for development). Lookalikes such as `billboardbug.com.example.net` are rejected. If you genuinely need another host, such as a proxy you operate, set `BILLBOARDBUG_ALLOW_CUSTOM_API_BASE=1`; that host then receives the API key, and `https://` is still required. Any other value leaves the restriction on.
 - HTTP redirects from the API are refused rather than followed, so the API key is never forwarded to another URL. Requests time out after 120 seconds (`BILLBOARDBUG_HTTP_TIMEOUT_MS` overrides this).
 - Coordinates must be valid latitude/longitude, hours must be valid `HH:MM` times, generated image sizes must be 1 to 4096 pixels, and a chirp needs text, an image or a video. Invalid input is rejected before any API request.
 - Dependency updates include a Zod major-version change. Existing helper and mocked upload regressions do not establish exhaustive compatibility for all tool inputs or production behavior.
@@ -35,7 +35,7 @@ claude mcp add billboardbug -- node "$PWD/build/index.js"
 
 Create an API key at https://app.billboardbug.com in Settings > API Keys. Keep it in the host's secret/environment configuration; never commit it or paste it into shared logs. Review your host's approval settings before enabling tools that create or update content.
 
-The repository `.mcp.json` and bundle manifest use `build/index.js`. Build before launching from a clone. `mcp/server.mjs` is a separate legacy implementation; it is not the maintained upload implementation.
+The repository `.mcp.json` and bundle manifest use `build/index.js`. Build before launching from a clone. The legacy zero-dependency `mcp/server.mjs` has been removed; `build/index.js` is the only server.
 
 ## Tools
 
@@ -63,7 +63,7 @@ Credential-signature heuristics are not a complete secret scan. The checks do no
 
 `npm test` runs the offline helper, mocked upload and loopback request-security tests. `npm run smoke` calls the live API and is not part of validation.
 
-Public API response redaction, per-action authorization, an API-base host allowlist and broader gateway/database security remain separate review work. API responses are returned to the agent as-is and may contain text written by other users; treat them as untrusted data.
+Public API response redaction, per-action authorization and broader gateway/database security remain separate review work. API responses are returned to the agent as-is and may contain text written by other users; treat them as untrusted data.
 
 ## License and responsible use
 

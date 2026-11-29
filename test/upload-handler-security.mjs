@@ -33,6 +33,7 @@ test('upload handler blocks rejected inputs before fetch and routes valid upload
       env: {
         BILLBOARDBUG_API_KEY: 'offline-test-only',
         BILLBOARDBUG_API_BASE: 'https://offline.invalid',
+        BILLBOARDBUG_ALLOW_CUSTOM_API_BASE: '1',
         BILLBOARDBUG_MEDIA_ROOT: root,
         BILLBOARDBUG_TEST_TRACE: trace,
       },
