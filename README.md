@@ -35,7 +35,7 @@ claude mcp add billboardbug -- node "$PWD/build/index.js"
 
 Create an API key at https://app.billboardbug.com in Settings > API Keys. Keep it in the host's secret/environment configuration; never commit it or paste it into shared logs. Review your host's approval settings before enabling tools that create or update content.
 
-The repository `.mcp.json` and bundle manifest use `build/index.js`. Build before launching from a clone. `mcp/server.mjs` is a separate legacy implementation; it is not the maintained upload implementation.
+The repository `.mcp.json` and bundle manifest use `build/index.js`. Build before launching from a clone. The legacy zero-dependency `mcp/server.mjs` has been removed; `build/index.js` is the only server.
 
 ## Tools
 
