@@ -15,7 +15,7 @@ Forked into https://github.com/bgaut007 so the products are on this account. Ups
 
 MCP endpoints already used by this repo:
 
-- Billboardbug: `mcp/server.mjs`
+- Billboardbug: `build/index.js` (`mcp/server.mjs` is legacy and not launched)
 - ruvnet federation: `https://x.ruv.io/mcp`
 - ChatGPT ruvnet: `https://x.ruv.io/chatgpt/mcp`
 - Cognitum cloud: `https://cognitum.one/mcpSse`

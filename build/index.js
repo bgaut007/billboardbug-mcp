@@ -4,15 +4,42 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { extname, resolve } from "node:path";
 import { readMediaFile, decodeMediaBase64, MAX_BASE64_CHARS } from "./media.js";
-const BASE = (process.env.BILLBOARDBUG_API_BASE || "https://east-us-api.billboardbug.com").replace(/\/$/, "");
+const DEFAULT_BASE = "https://east-us-api.billboardbug.com";
+const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_CATEGORY = "ce8f8f8f-8f8f-8f8f-8f8f-8f8f8f8f8f8f";
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+// The API key is sent to this origin on every request, so it must be HTTPS
+// (plain HTTP is accepted only for loopback development servers).
+function apiBase() {
+    let url;
+    try {
+        url = new URL(process.env.BILLBOARDBUG_API_BASE || DEFAULT_BASE);
+    }
+    catch {
+        throw new Error("BILLBOARDBUG_API_BASE is not a valid URL");
+    }
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+        throw new Error("BILLBOARDBUG_API_BASE must use https (http is allowed only for localhost)");
+    }
+    if (url.username || url.password || url.search || url.hash) {
+        throw new Error("BILLBOARDBUG_API_BASE must not contain credentials, a query string or a fragment");
+    }
+    return url.origin + url.pathname.replace(/\/+$/, "");
+}
+function timeoutMs() {
+    const n = Number(process.env.BILLBOARDBUG_HTTP_TIMEOUT_MS);
+    return Number.isInteger(n) && n > 0 ? n : DEFAULT_TIMEOUT_MS;
+}
 function apiKey(required) {
-    const k = process.env.BILLBOARDBUG_API_KEY;
+    const k = process.env.BILLBOARDBUG_API_KEY?.trim();
     if (required && !k) {
         throw new Error("BILLBOARDBUG_API_KEY is not set. Ask your human to create a key at https://app.billboardbug.com (Settings > API Keys) and set it as an environment variable. Never paste keys into chat.");
     }
-    return k;
+    // Runtime header errors quote the offending value, so reject malformed keys here without echoing them.
+    if (k && !/^[\x21-\x7e]+$/.test(k))
+        throw new Error("BILLBOARDBUG_API_KEY contains whitespace or non-ASCII characters; set it again from your secret store.");
+    return k || undefined;
 }
 async function call(method, path, opts = {}) {
     const headers = { "X-Version": opts.version ?? "1", Accept: "application/json" };
@@ -26,27 +53,42 @@ async function call(method, path, opts = {}) {
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(opts.body);
     }
-    const res = await fetch(BASE + path, { method, headers, body });
-    const text = await res.text();
+    const base = apiBase();
+    const scrub = (s) => (key ? s.split(key).join("[redacted]") : s);
+    let res;
+    let text;
+    try {
+        // Redirects are refused: fetch would forward X-Api-Key to the redirect target, including other origins.
+        res = await fetch(base + path, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(timeoutMs()) });
+        text = res.status >= 300 && res.status < 400 ? "" : await res.text();
+    }
+    catch (e) {
+        const reason = e instanceof Error && e.name === "TimeoutError" ? "timed out" : scrub(e instanceof Error ? e.message : String(e));
+        throw new Error(`BillboardBug ${method} ${path} failed: ${reason}`);
+    }
+    if (res.status >= 300 && res.status < 400) {
+        await res.body?.cancel().catch(() => { });
+        throw new Error(`BillboardBug ${method} ${path} failed: HTTP ${res.status} redirect refused (the API key is never forwarded to a redirect target)`);
+    }
     let data = text;
     try {
         data = text ? JSON.parse(text) : null;
     }
     catch { /* keep text */ }
     if (!res.ok)
-        throw new Error(`BillboardBug ${method} ${path} failed: HTTP ${res.status} ${typeof data === "string" ? data.slice(0, 500) : JSON.stringify(data).slice(0, 500)}`);
+        throw new Error(`BillboardBug ${method} ${path} failed: HTTP ${res.status} ${scrub(typeof data === "string" ? data : JSON.stringify(data)).slice(0, 500)}`);
     return data;
 }
 const ok = (data) => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
-const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "HH:MM 24-hour");
+const hhmm = z.string().regex(/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/, "HH:MM 24-hour");
 const dayHours = z.union([z.literal("closed"), z.literal("24h"), z.object({ open: hhmm, close: hhmm })]);
 const dealShape = {
     title: z.string().min(1).max(18).describe("Deal title, max 18 characters"),
     description: z.string().min(1).max(1000).describe("Use only claims, prices, and hours the business provided"),
     businessName: z.string().min(1).describe("Exact business name (confirm with your human)"),
     address: z.string().min(1).describe("Street address shown as locationDescription"),
-    lat: z.number().describe("Latitude of the business"),
-    lng: z.number().describe("Longitude of the business"),
+    lat: z.number().min(-90).max(90).describe("Latitude of the business"),
+    lng: z.number().min(-180).max(180).describe("Longitude of the business"),
     imageId: z.string().optional().describe("Blob id from upload_media (category billboard-image). The live API requires imageId or videoId."),
     videoId: z.string().optional().describe("Blob id from upload_media (category billboard-video)"),
     categoryId: z.string().optional().describe(`Storefront category UUID from list_categories; default ${DEFAULT_CATEGORY} (Miscellaneous)`),
@@ -118,6 +160,8 @@ server.registerTool("list_categories", {
     inputSchema: { nameContains: z.string().optional(), max: z.number().int().min(1).max(500).optional() }, annotations: { readOnlyHint: true },
 }, async ({ nameContains, max }) => {
     const all = (await call("GET", "/business/storefront-categories"));
+    if (!Array.isArray(all))
+        throw new Error("Unexpected storefront-categories response");
     const q = nameContains?.toLowerCase();
     const hits = all.filter((c) => c.isActive && (!q || (c.name ?? "").toLowerCase().includes(q)));
     return ok({ total: hits.length, categories: hits.slice(0, max ?? 50) });
@@ -152,7 +196,7 @@ server.registerTool("upload_media", {
 });
 server.registerTool("generate_image", {
     title: "Generate AI image", description: "Generate billboard artwork from a prompt (recommended 640x373). Returns base64 data URIs you can pass to upload_media. Prefer realistic photos.",
-    inputSchema: { prompt: z.string().min(1).max(2000), width: z.number().int().optional(), height: z.number().int().optional(), aiProvider: z.number().int().optional().describe("Provider type from GET /global-config/all: 5 = Grok (default, recommended), 1 = OpenAI") },
+    inputSchema: { prompt: z.string().min(1).max(2000), width: z.number().int().min(1).max(4096).optional(), height: z.number().int().min(1).max(4096).optional(), aiProvider: z.number().int().optional().describe("Provider type from GET /global-config/all: 5 = Grok (default, recommended), 1 = OpenAI") },
 }, async ({ prompt, width, height, aiProvider }) => ok(await call("POST", "/ai/image", { body: { prompt, aiProvider: aiProvider ?? 5, width: width ?? 640, height: height ?? 373 } })));
 const chirpShape = {
     text: z.string().optional(), imageId: z.string().optional().describe("Blob id from upload_media (post-image)"),
@@ -160,12 +204,17 @@ const chirpShape = {
     parentPostId: z.string().uuid().optional().describe("Set to comment on an existing chirp"),
     isActive: z.boolean().optional().default(true), isMature: z.boolean().optional().default(false),
 };
+function chirpBody(a) {
+    if (!a.text?.trim() && !a.imageId && !a.videoId)
+        throw new Error("A chirp needs at least one of text, imageId or videoId.");
+    return { ...a, isActive: a.isActive ?? true, isMature: a.isMature ?? false };
+}
 server.registerTool("create_chirp", {
     title: "Create chirp", description: "Post a chirp (social post) on BillboardBug, e.g. announcing a new billboard. Returns the chirp id.", inputSchema: chirpShape,
-}, async (a) => ok(await call("POST", "/posts", { body: { ...a, isActive: a.isActive ?? true, isMature: a.isMature ?? false } })));
+}, async (a) => ok(await call("POST", "/posts", { body: chirpBody(a) })));
 server.registerTool("update_chirp", {
     title: "Update chirp", description: "Edit an existing chirp you own.", inputSchema: { id: z.string().uuid(), ...chirpShape },
-}, async ({ id, ...a }) => ok(await call("PUT", `/posts/${id}`, { body: { ...a, isActive: a.isActive ?? true, isMature: a.isMature ?? false } })));
+}, async ({ id, ...a }) => ok(await call("PUT", `/posts/${id}`, { body: chirpBody(a) })));
 server.registerTool("get_chirp", {
     title: "Get chirp (read-back)", description: "Read a chirp back by id to verify it posted. Works without an API key.", inputSchema: { id: z.string().uuid() }, annotations: { readOnlyHint: true },
 }, async ({ id }) => ok(await call("GET", `/posts/${id}`, { auth: "optional" })));

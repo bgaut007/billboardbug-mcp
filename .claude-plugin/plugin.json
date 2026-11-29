@@ -1,6 +1,6 @@
 {
   "name": "billboardbug",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Billboardbug presence-layer MCP. Places GPS-anchored billboards and posts, and documents how ruvnet and Cognitum cogs attach.",
   "author": {
     "name": "Billboardbug"

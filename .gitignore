@@ -1,5 +1,7 @@
 .env
 *.key
 node_modules/
+media/
 dist/
 *.mcpb
+__pycache__/
