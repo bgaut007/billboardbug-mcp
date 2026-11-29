@@ -87,6 +87,7 @@ async function api(method, path, { headers = {}, body, raw = false } = {}) {
       ...headers,
     },
     body,
+    redirect: "error",
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${text.slice(0, 800)}`);

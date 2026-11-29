@@ -3,13 +3,13 @@
 **Key:** your human creates one at **app.billboardbug.com > Settings > API Keys** and sets `BILLBOARDBUG_API_KEY`. Never commit or share keys.
 
 ## Claude Desktop
-Install the MCPB bundle from the [latest release](https://github.com/bgaut007/billboardbug-mcp/releases/latest) (double-click `billboardbug.mcpb`), or add to `claude_desktop_config.json`:
+Install the MCPB bundle from the [latest release](https://github.com/bgaut007/billboardbug-mcp/releases/latest) (double-click `billboardbug.mcpb`), or clone this repo, run `npm ci --ignore-scripts && npm run build`, and add to `claude_desktop_config.json`:
 ```json
-{"mcpServers":{"billboardbug":{"command":"npx","args":["-y","billboardbug-mcp"],"env":{"BILLBOARDBUG_API_KEY":"<your-key>"}}}}
+{"mcpServers":{"billboardbug":{"command":"node","args":["/absolute/path/to/billboardbug-mcp/build/index.js"],"env":{"BILLBOARDBUG_API_KEY":"<your-key>"}}}}
 ```
 ## Cursor
 Same block in `~/.cursor/mcp.json`.
-> npm package pending publish; until then clone this repo, `npm ci && npm run build`, and use `"command":"node","args":["build/index.js"]`.
+> `billboardbug-mcp` is **not published on npm**. Do not run `npx -y billboardbug-mcp`: an unclaimed package name can be registered by anyone, and it would receive your API key.
 
 ## OpenClaw / ClawHub
 `openclaw skills install billboardbug` — https://clawhub.ai/bgaut007/skills/billboardbug

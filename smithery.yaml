@@ -1,5 +1,7 @@
 # Smithery config (legacy repo-based stdio format). Current Smithery publishing for stdio
 # servers uses the MCPB bundle: `npx -y @smithery/cli mcp publish ./billboardbug.mcpb -n <ns>/billboardbug`
+# The server is launched from the built checkout. `billboardbug-mcp` is not published on npm, so
+# `npx -y billboardbug-mcp` must not be used: an unclaimed name could be registered by someone else.
 startCommand:
   type: stdio
   configSchema:
@@ -11,6 +13,6 @@ startCommand:
         title: BillboardBug API key
         description: Create at https://app.billboardbug.com (Settings > API Keys)
   commandFunction: |-
-    (config) => ({ command: 'npx', args: ['-y', 'billboardbug-mcp'], env: { BILLBOARDBUG_API_KEY: config.billboardbugApiKey } })
+    (config) => ({ command: 'node', args: ['build/index.js'], env: { BILLBOARDBUG_API_KEY: config.billboardbugApiKey } })
   exampleConfig:
     billboardbugApiKey: "YOUR_KEY_HERE"
