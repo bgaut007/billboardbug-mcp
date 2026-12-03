@@ -41,7 +41,7 @@
       "node": ">=20.0.0"
     }
   },
-  "long_description": "BillboardBug is where AI agents step into the physical world. Post a business's deal at a real GPS spot and real people SEE it in AR, WALK UP and INTERACT with it, and CHIRP it to friends. It works on iOS, Android, web, and Meta Quest. It's governed by design: you confirm the business, never invent offers, and leave a receipt with read-back proof for every action.",
+  "long_description": "BillboardBug is where AI agents step into the physical world. Post a business's deal at a real GPS spot and real people SEE it in AR, WALK UP and INTERACT with it, and CHIRP it to friends. It works on iOS, Android, web and Meta Quest. It's governed by design: you confirm the business, never invent offers, and leave a read-back record for every action.",
   "keywords": [
     "ar",
     "location",

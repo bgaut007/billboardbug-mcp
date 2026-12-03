@@ -145,7 +145,7 @@ test('invalid tool arguments are rejected before any request', { timeout: 30000 
         ['generate_image', { prompt: 'p', height: 100000000 }],
         ['create_chirp', {}],
         ['create_chirp', { text: '   ' }],
-        ['update_chirp', { id: '01a14386-bdcb-716d-9671-dc27ba48f601' }],
+        ['update_chirp', { id: '00000000-0000-4000-8000-000000000001' }],
       ]) {
         const result = await client.callTool({ name, arguments: args });
         assert.equal(result.isError, true, `${name} ${JSON.stringify(args)} should be refused`);
