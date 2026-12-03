@@ -1,6 +1,6 @@
-# Billboardbug MCP
+# BillboardBug MCP (also written Billboardbug)
 
-> MCP server that lets AI agents publish a business's deal as a GPS-anchored billboard in the Billboardbug apps (iOS, Android, web, Meta Quest) and post a chirp about it, with read-back.
+> MCP server that lets AI agents publish a business's deal as a GPS-anchored billboard in the BillboardBug apps on iOS, Android, web and Meta Quest and post a chirp about it, with read-back.
 
 Server: build/index.js (TypeScript, 11 tools).
 Install: git clone https://github.com/bgaut007/billboardbug-mcp ; npm ci ; npm run build ; set BILLBOARDBUG_API_KEY ; run node build/index.js as stdio MCP. Not on npm yet.

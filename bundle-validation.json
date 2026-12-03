@@ -1,19 +1,19 @@
 {
   "candidateOnly": true,
   "published": false,
-  "validationBaseCommit": "a043538543e1d931ced0d5a837dfda3a85fe1919",
+  "validationBaseCommit": "f22cb9b8b539efbd20d15e13649b6bc5f5a37eb6",
   "node": "v22.23.5",
   "version": "2.0.0",
   "minimumNode": "20",
-  "archiveSha256": "c7e9faff76c4f01c5a399b465e040a8756786b0ab49b7ec9eb870d803b1a0c42",
-  "archiveBytes": 5124908,
+  "archiveSha256": "a040c60d131c0a1622cb67e63c74830707ce6cc69bb79481d7b0e5e41ed2435b",
+  "archiveBytes": 5126914,
   "archiveFileCount": 3588,
   "committedFileHashes": {
-    "package.json": "8f11e272aca2ddc8b94955b3d483c9d1b2d17c16f7efbfeabd6efe351af41bcd",
+    "package.json": "880c96e1ec2c7d629c18db7143e8d8a9e73e6f21032cfd94692408b814101ed5",
     "package-lock.json": "b9febcfcdfe818a8c59f78e7fd32722d099e85dbe50d680db54a01d461d41682",
-    "manifest.json": "f949480bfe1f453345d5d576150c79d063a995e19fe77127b3c45f8dc77d5a1d",
-    "src/index.ts": "08dead4c3db215ac3b6fd8cffc86422bf04932519b3383c10e18e7db9710c12a",
-    "build/index.js": "6acfcb86b83bca06c2f6855d8eae4183ab2fc888cc993010402053dfc0ddbcae",
+    "manifest.json": "31ac339f801fe08b6ac01dcb2c6ee3dc9e9fe593851b93ba94ab05054fe9d7a8",
+    "src/index.ts": "ca37b092991e086d45974ff26020ab9f2bf9e1fb49e4c688077c70752d4b0e70",
+    "build/index.js": "35670a64bc06b0730afdbfacefbb8543002f720a92ca2479c34a859c9a54d504",
     "build/media.js": "e79f7301837d075e85473b5abaa85d42c9f8953d6973680e5e4607ce4179553b"
   },
   "dependencies": {
@@ -25,7 +25,6 @@
     "node_modules/zod": "4.6.7"
   },
   "validated": [
-    "moderate-or-higher audit gate",
     "engine-strict Node 22 install",
     "TypeScript build",
     "source helper and mocked upload tests",
@@ -35,5 +34,5 @@
     "extracted helper and mocked upload tests"
   ],
   "limits": "Heuristic signature and path checks only, not a complete secret scan, formal schema validation, signature verification or desktop-host compatibility test. No release or registry metadata updated.",
-  "note": "Unpublished 2.0.0 candidate built in the validation workspace before this receipt commit. Fresh checks on the committed files and supported runtimes, final artifact review and separate merge/publication approvals are still required. Existing v1.0.1 release and server.json registry metadata were not changed."
+  "note": "Unpublished 2.0.0 candidate. This receipt was regenerated on cursor/prelaunch-copy-fixes so committedFileHashes and archive metadata match the current source, build and manifest. validationBaseCommit is the parent of this receipt commit (f22cb9b). The ruv/ removal and .claude-plugin/plugin.json description edit in this commit are not packaged in the bundle. npm audit --audit-level=moderate does not pass: 1 critical finding in transitive cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, Windows batch-file command injection). The lockfile was not changed. Final artifact review and separate merge/publication approvals are still required. Existing v1.0.1 release and server.json registry metadata were not changed."
 }

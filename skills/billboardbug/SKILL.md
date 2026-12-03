@@ -24,7 +24,7 @@ BillboardBug puts a business's deal on a **real map location** as a billboard. R
 **see** it in the BillboardBug app (phone, web, and Meta Quest), **walk up to it and interact**
 with it, and **chirp** it (share it as a social post). One API call puts a real, visible
 billboard in the world, and you get IDs you can read back as proof. It's governed by design: you
-confirm the business, never invent offers, and leave a receipt with read-back proof for every action.
+confirm the business, never invent offers, and leave a read-back record for every action.
 
 - API base: `https://east-us-api.billboardbug.com`
 - Docs: https://east-us-api.billboardbug.com/public-api/docs
@@ -76,10 +76,10 @@ Key safety (non-negotiable):
    business you cannot confirm.
 3. **Stay inside the location and time window** you were given.
 4. **Ask for an end date** for the promotion. The create/update request has no end-date field: record
-   the end date in your receipt and take the deal down (`isEnabled: false`) when it ends.
+   the end date in your read-back record and take the deal down (`isEnabled: false`) when it ends.
 5. **Never invent** prices, discounts, hours, or any claim the business did not give you.
 6. **The human chooses** where to go and what to post; you only suggest.
-7. **Every action gets a receipt** (see step 8). If a step fails, say so plainly. If the API is
+7. **Every action gets a read-back record** (see step 8). If a step fails, say so plainly. If the API is
    missing something, record the gap instead of making something up.
 
 ## 2. Collect everything in ONE message
@@ -95,7 +95,7 @@ questions one at a time):
 | Deal title | **max 18 characters** |
 | Description | max 1000 characters; only what the business said |
 | Hours | `24/7`, or per day: open/close times or closed |
-| End date | for the receipt (see rule 4) |
+| End date | for the read-back record (see rule 4) |
 | Image or video | or permission to generate one |
 
 **Title too long?** Never silently truncate. Propose one or two shorter titles (≤ 18 chars) and let
@@ -182,7 +182,7 @@ About to create on BillboardBug (account: <owner>):
   Hours:     <Mon–Sun summary>
   Media:     <imageId / videoId>
   Category:  <name> (<categoryId>)
-  End date:  <date> (receipt only)
+  End date:  <date> (read-back record only)
   Featured:  no
 Create it? (yes/no)
 ```
@@ -257,10 +257,13 @@ Chirp fields (`PostRequest`): `isActive` (required), `text`, `imageId`, `videoId
 `parentPostId`, `isMature`. Supply at least one of text/imageId/videoId. Read back with
 `GET /posts/{id}` (no key needed); it only counts once that returns it with `"isActive":true`.
 The post schema has **no billboard/deal ID field**: to chirp a billboard, name the exact business,
-attach the billboard image (re-uploaded as `post-image`), and record the billboardId in your receipt.
-Live example: https://east-us-api.billboardbug.com/posts/01a143a0-6b07-75c3-ae5e-c6af4a0ee7d6
+attach the billboard image (re-uploaded as `post-image`), and record the billboardId in your read-back record.
+Post URL format: https://east-us-api.billboardbug.com/posts/<chirpId>
 
-## 8. Verify and write the receipt
+## 8. Verify and write the read-back record
+
+> **A note on the word "receipt":** the record in step 8 is a plain read-back report the agent writes after it fetches the deal and the chirp from the public API.
+> It is not a signed receipt and not a cryptographic or third-party-verified record.
 
 Read back (deal read-back works without a key):
 
@@ -269,10 +272,10 @@ curl -s -H "X-Version: 1" https://east-us-api.billboardbug.com/business/deal/<st
 curl -s -H "X-Version: 1" https://east-us-api.billboardbug.com/posts/<chirpId>   # no key needed
 ```
 
-Confirm `isEnabled` is true and the image/video is attached. Then report one receipt block:
+Confirm `isEnabled` is true and the image/video is attached. Then report one read-back record block:
 
 ```
-RECEIPT
+READ-BACK RECORD
 start:        <ISO time> | request: <what the human asked>
 agent:        <your name>, operated by <human>, account <BillboardBug account owner>
 business:     <exact name>, <address>
