@@ -1,16 +1,16 @@
 {
   "candidateOnly": true,
   "published": false,
-  "validationBaseCommit": "f22cb9b8b539efbd20d15e13649b6bc5f5a37eb6",
+  "validationBaseCommit": "c429d1b38c3e6f71fc27e9d656f6fb4e8df01cbc",
   "node": "v22.23.5",
   "version": "2.0.0",
   "minimumNode": "20",
-  "archiveSha256": "a040c60d131c0a1622cb67e63c74830707ce6cc69bb79481d7b0e5e41ed2435b",
-  "archiveBytes": 5126914,
+  "archiveSha256": "3b32cf4e71ac08072498935080a15fc4b495e2e6bcf0cc0d29e9234e80d2bb59",
+  "archiveBytes": 5129737,
   "archiveFileCount": 3588,
   "committedFileHashes": {
-    "package.json": "880c96e1ec2c7d629c18db7143e8d8a9e73e6f21032cfd94692408b814101ed5",
-    "package-lock.json": "b9febcfcdfe818a8c59f78e7fd32722d099e85dbe50d680db54a01d461d41682",
+    "package.json": "3b3f408dc39f5fca931df122964a4564ff1299fec0a29ad7761a9a02e756ae0b",
+    "package-lock.json": "4211d0bf0ece200e0bd44337d2448cbf11cf2fa6316450e132e99d14813a6cbd",
     "manifest.json": "31ac339f801fe08b6ac01dcb2c6ee3dc9e9fe593851b93ba94ab05054fe9d7a8",
     "src/index.ts": "ca37b092991e086d45974ff26020ab9f2bf9e1fb49e4c688077c70752d4b0e70",
     "build/index.js": "35670a64bc06b0730afdbfacefbb8543002f720a92ca2479c34a859c9a54d504",
@@ -25,6 +25,7 @@
     "node_modules/zod": "4.6.7"
   },
   "validated": [
+    "moderate-or-higher audit gate",
     "engine-strict Node 22 install",
     "TypeScript build",
     "source helper and mocked upload tests",
@@ -34,5 +35,5 @@
     "extracted helper and mocked upload tests"
   ],
   "limits": "Heuristic signature and path checks only, not a complete secret scan, formal schema validation, signature verification or desktop-host compatibility test. No release or registry metadata updated.",
-  "note": "Unpublished 2.0.0 candidate. This receipt was regenerated on cursor/prelaunch-copy-fixes so committedFileHashes and archive metadata match the current source, build and manifest. validationBaseCommit is the parent of this receipt commit (f22cb9b). The ruv/ removal and .claude-plugin/plugin.json description edit in this commit are not packaged in the bundle. npm audit --audit-level=moderate does not pass: 1 critical finding in transitive cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, Windows batch-file command injection). The lockfile was not changed. Final artifact review and separate merge/publication approvals are still required. Existing v1.0.1 release and server.json registry metadata were not changed."
+  "note": "Unpublished 2.0.0 candidate. This receipt was regenerated on cursor/fix-cross-spawn-audit after an npm overrides pin of cross-spawn to 7.1.2 (GHSA-ghv9-86vm-4v8m; advisory range >=7.0.0 <7.1.0, first patched 7.1.0; 7.0.7 does not exist; 7.1.2 is the current 7.x). validationBaseCommit is origin/main after PR #8 (c429d1b). npm audit --audit-level=moderate reports 0 vulnerabilities. committedFileHashes and archive metadata match the current source, build, manifest and lockfile. Final artifact review and separate merge/publication approvals are still required. Existing v1.0.1 release and server.json registry metadata were not changed."
 }
