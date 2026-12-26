@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "billboardbug",
   "display_name": "BillboardBug",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "BillboardBug MCP: create and verify GPS-anchored AR billboards and deals for real businesses.",
   "author": {
     "name": "Ben Gauthier",

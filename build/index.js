@@ -135,7 +135,7 @@ function dealBody(a) {
     }
     return b;
 }
-const server = new McpServer({ name: "billboardbug", version: "2.0.0" }, {
+const server = new McpServer({ name: "billboardbug", version: "2.0.1" }, {
     instructions: "BillboardBug puts a business's deal on a real map location; people see it in the app on iOS, Android, web and Meta Quest, walk up, interact, and chirp it. " +
         "Rules: declare who you are and who operates you; confirm the business by exact name/address; stay in the location/time window you were given; " +
         "never invent prices, hours, or claims; the human chooses; after creating, read back with get_deal/get_chirp and give a read-back record with IDs. " +
