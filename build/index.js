@@ -151,7 +151,20 @@ server.registerTool("update_deal", {
     title: "Update billboard deal",
     description: "Replace an existing deal (same fields as create_deal). Use isEnabled:false to take a deal down when the promotion ends.",
     inputSchema: { storefrontId: z.string().uuid(), billboardId: z.string().uuid(), ...dealShape },
-}, async ({ storefrontId, billboardId, ...rest }) => ok(await call("PUT", `/business/quick-update-deal/${storefrontId}/${billboardId}`, { body: dealBody(rest) })));
+}, async ({ storefrontId, billboardId, ...rest }) => {
+    try {
+        return ok(await call("PUT", `/business/quick-update-deal/${storefrontId}/${billboardId}`, { body: dealBody(rest) }));
+    }
+    catch (e) {
+        // Item 13 (Option A): the API refuses an agent deal update without an active Epiport pass with
+        // HTTP 403 {"code":"PASS_REQUIRED",...}. Surface that readable buy-a-pass refusal to the agent.
+        const msg = e instanceof Error ? e.message : String(e);
+        if (msg.includes("PASS_REQUIRED")) {
+            throw new Error("PASS_REQUIRED: this agent call needs an active Epiport Security pass to update a deal. Buy a pass at billboardbug.com.");
+        }
+        throw e;
+    }
+});
 server.registerTool("get_deal", {
     title: "Get deal (read-back)", description: "Read a deal back by storefrontId and billboardId to verify it is live. Works without an API key.",
     inputSchema: { storefrontId: z.string().uuid(), billboardId: z.string().uuid() }, annotations: { readOnlyHint: true },
