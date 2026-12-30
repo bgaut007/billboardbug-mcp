@@ -27,6 +27,10 @@ function resolveGateConfig() {
         throw new Error("MISSING_GATE_SECRET");
     }
     const accountId = process.env.EPIPORT_GATE_ACCOUNT_ID?.trim() || "00000000-0000-0000-0000-000000000000";
+    const systemAccountId = process.env.EPIPORT_GATE_SYSTEM_ACCOUNT_ID?.trim();
+    if (systemAccountId && accountId.toLowerCase() === systemAccountId.toLowerCase()) {
+        throw new Error("SYSTEM_ACCOUNT_RESERVED");
+    }
     return { origin: url.origin + url.pathname.replace(/\/+$/, ""), secret, accountId };
 }
 function signBody(secret, unixSeconds, bodyText) {
@@ -116,9 +120,22 @@ export async function executeGatedMcpAction(req, execute) {
             metadata: req.metadata ?? {},
         });
         const d = resp.data;
-        if (resp.status === 200 && d?.allowed === true && String(d?.outcome ?? "").toUpperCase() === "ALLOWED") {
+        if (resp.status === 200 &&
+            d?.allowed === true &&
+            d?.gated === false &&
+            String(d?.outcome ?? "").toUpperCase() === "NOT_GATED" &&
+            accountId !== "00000000-0000-0000-0000-000000000000") {
             decision = {
                 allowed: true,
+                gated: false,
+                outcome: "NOT_GATED",
+                reason: typeof d.reason === "string" ? d.reason : "NO_EPIPORT_SETUP",
+            };
+        }
+        else if (resp.status === 200 && d?.allowed === true && String(d?.outcome ?? "").toUpperCase() === "ALLOWED") {
+            decision = {
+                allowed: true,
+                gated: true,
                 outcome: "ALLOWED",
                 receiptId: typeof d.receiptId === "string" ? d.receiptId : undefined,
                 signature: typeof d.signature === "string" ? d.signature : undefined,
@@ -127,6 +144,7 @@ export async function executeGatedMcpAction(req, execute) {
         else if (resp.status === 403 || resp.status === 200) {
             decision = {
                 allowed: false,
+                gated: true,
                 outcome: "REFUSED",
                 receiptId: typeof d?.receiptId === "string" ? d.receiptId : undefined,
                 reference: typeof d?.reference === "string" ? d.reference : undefined,
@@ -136,6 +154,7 @@ export async function executeGatedMcpAction(req, execute) {
         else {
             decision = {
                 allowed: false,
+                gated: true,
                 outcome: "FAILED",
                 reason: `GATE_HTTP_${resp.status}`,
             };
@@ -146,7 +165,8 @@ export async function executeGatedMcpAction(req, execute) {
         throw new Error(`Action refused by Epiport Security gate (FAILED: ${reason})`);
     }
     if (!decision.allowed) {
-        const receiptId = decision.receiptId || await recordReceipt(origin, secret, accountId, clientActionId, req, decision, decision.outcome, decision.reason);
+        const failOutcome = decision.outcome === "FAILED" ? "FAILED" : "REFUSED";
+        const receiptId = decision.receiptId || await recordReceipt(origin, secret, accountId, clientActionId, req, decision, failOutcome, decision.reason);
         const parts = [
             `outcome=${decision.outcome}`,
             receiptId ? `receiptId=${receiptId}` : "",
@@ -154,6 +174,10 @@ export async function executeGatedMcpAction(req, execute) {
             decision.reason ? `reason=${decision.reason}` : "",
         ].filter(Boolean);
         throw new Error(`Action refused by Epiport Security gate (${parts.join(", ")})`);
+    }
+    if (!decision.gated && decision.outcome === "NOT_GATED") {
+        console.error(`[epiport-gate] pass-through (NOT GATED): account ${accountId} has no Epiport Security configured (${decision.reason ?? "NO_EPIPORT_SETUP"}) for ${req.action} on ${req.route}; executing without ALLOWED receipt`);
+        return await execute();
     }
     try {
         const result = await execute();

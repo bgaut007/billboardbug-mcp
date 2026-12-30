@@ -1,3 +1,4 @@
+import { executeGatedMcpAction } from "../build/epiport-gate.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -229,5 +230,58 @@ test("MCP gate writes FAILED receipt when API fails and fails closed when gate c
   } finally {
     api.server.close();
     gate.server.close();
+  }
+});
+
+test("Rule 1: NOT_GATED pass-through executes action without calling /v1/gate/receipt", async () => {
+  const calls = [];
+  const srv = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      calls.push({ url: req.url, body });
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ allowed: true, gated: false, outcome: "NOT_GATED", reason: "NO_EPIPORT_SETUP" }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const port = srv.address().port;
+  const origEnv = { ...process.env };
+  try {
+    process.env.EPIPORT_GATE_ENFORCE_MCP = "true";
+    process.env.EPIPORT_GATE_URL = `http://127.0.0.1:${port}`;
+    process.env.EPIPORT_GATE_SHARED_SECRET = "mcp-test-secret";
+    process.env.EPIPORT_GATE_ACCOUNT_ID = "22222222-2222-4222-8222-222222222222";
+    let ran = 0;
+    const out = await executeGatedMcpAction(
+      { action: "mcp.create_chirp", route: "POST /posts" },
+      async () => { ran++; return { ok: true }; },
+    );
+    assert.deepEqual(out, { ok: true });
+    assert.equal(ran, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "/v1/gate/decide");
+  } finally {
+    process.env = origEnv;
+    srv.close();
+  }
+});
+
+test("Rule 2: MCP rejects claiming configured EPIPORT_GATE_SYSTEM_ACCOUNT_ID", async () => {
+  const origEnv = { ...process.env };
+  try {
+    process.env.EPIPORT_GATE_ENFORCE_MCP = "true";
+    process.env.EPIPORT_GATE_URL = "http://127.0.0.1:18787";
+    process.env.EPIPORT_GATE_SHARED_SECRET = "mcp-test-secret";
+    process.env.EPIPORT_GATE_SYSTEM_ACCOUNT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    process.env.EPIPORT_GATE_ACCOUNT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    let ran = 0;
+    await assert.rejects(
+      () => executeGatedMcpAction({ action: "mcp.create_chirp", route: "POST /posts" }, async () => { ran++; return {}; }),
+      /SYSTEM_ACCOUNT_RESERVED/,
+    );
+    assert.equal(ran, 0);
+  } finally {
+    process.env = origEnv;
   }
 });
