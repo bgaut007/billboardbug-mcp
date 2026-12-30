@@ -4,6 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { extname, resolve } from "node:path";
 import { readMediaFile, decodeMediaBase64, MAX_BASE64_CHARS } from "./media.js";
+import { executeGatedMcpAction } from "./epiport-gate.js";
 const DEFAULT_BASE = "https://east-us-api.billboardbug.com";
 const API_DOMAIN = "billboardbug.com";
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -146,14 +147,14 @@ server.registerTool("create_deal", {
     title: "Create billboard deal",
     description: "Create a live billboard deal at a real location. Requires an uploaded image or video. Returns storefrontId and billboardId. The deal is not visible on the map until its chirp is published: call create_chirp, then get_chirp to confirm isActive true, before reporting success. Never sets featured (paid) placement.",
     inputSchema: dealShape,
-}, async (a) => ok(await call("POST", "/business/quick-create-deal", { body: dealBody(a) })));
+}, async (a) => ok(await executeGatedMcpAction({ action: "mcp.create_deal", route: "POST /business/quick-create-deal" }, () => call("POST", "/business/quick-create-deal", { body: dealBody(a) }))));
 server.registerTool("update_deal", {
     title: "Update billboard deal",
     description: "Replace an existing deal (same fields as create_deal). Use isEnabled:false to take a deal down when the promotion ends.",
     inputSchema: { storefrontId: z.string().uuid(), billboardId: z.string().uuid(), ...dealShape },
 }, async ({ storefrontId, billboardId, ...rest }) => {
     try {
-        return ok(await call("PUT", `/business/quick-update-deal/${storefrontId}/${billboardId}`, { body: dealBody(rest) }));
+        return ok(await executeGatedMcpAction({ action: "mcp.update_deal", route: "PUT /business/quick-update-deal/{storefrontId}/{billboardId}", metadata: { storefrontId, billboardId } }, () => call("PUT", `/business/quick-update-deal/${storefrontId}/${billboardId}`, { body: dealBody(rest) })));
     }
     catch (e) {
         // Item 13 (Option A): the API refuses an agent deal update without an active Epiport pass with
@@ -211,7 +212,7 @@ server.registerTool("upload_media", {
         throw new Error("Unsupported media file extension");
     const form = new FormData();
     form.append("file", new Blob([new Uint8Array(media.bytes)], { type: mime }), media.name);
-    return ok(await call("POST", `/blobs?category=${category}`, { form, version: "3" }));
+    return ok(await executeGatedMcpAction({ action: "mcp.upload_media", route: "POST /blobs", metadata: { category } }, () => call("POST", `/blobs?category=${category}`, { form, version: "3" })));
 });
 server.registerTool("generate_image", {
     title: "Generate AI image", description: "Generate billboard artwork from a prompt (recommended 640x373). Returns base64 data URIs you can pass to upload_media. Prefer realistic photos.",
@@ -230,10 +231,10 @@ function chirpBody(a) {
 }
 server.registerTool("create_chirp", {
     title: "Create chirp", description: "Post a chirp (social post) on BillboardBug, e.g. announcing a new billboard. Returns the chirp id.", inputSchema: chirpShape,
-}, async (a) => ok(await call("POST", "/posts", { body: chirpBody(a) })));
+}, async (a) => ok(await executeGatedMcpAction({ action: "mcp.create_chirp", route: "POST /posts" }, () => call("POST", "/posts", { body: chirpBody(a) }))));
 server.registerTool("update_chirp", {
     title: "Update chirp", description: "Edit an existing chirp you own.", inputSchema: { id: z.string().uuid(), ...chirpShape },
-}, async ({ id, ...a }) => ok(await call("PUT", `/posts/${id}`, { body: chirpBody(a) })));
+}, async ({ id, ...a }) => ok(await executeGatedMcpAction({ action: "mcp.update_chirp", route: "PUT /posts/{id}", metadata: { postId: id } }, () => call("PUT", `/posts/${id}`, { body: chirpBody(a) }))));
 server.registerTool("get_chirp", {
     title: "Get chirp (read-back)", description: "Read a chirp back by id to verify it posted. Works without an API key.", inputSchema: { id: z.string().uuid() }, annotations: { readOnlyHint: true },
 }, async ({ id }) => ok(await call("GET", `/posts/${id}`, { auth: "optional" })));
