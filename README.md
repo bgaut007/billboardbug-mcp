@@ -57,6 +57,20 @@ A note on the word "receipt": the end-of-task report an agent writes here is a p
 
 Tool success is not independent proof of map visibility or end-to-end application health. Confirm the business's instructions, avoid invented offers, and perform read-back verification before reporting a completed action.
 
+## Epiport Security gate (opt-in client check)
+
+Publishing, updating, and media uploads through this MCP package call the Billboardbug business API, where Epiport Security is enforced server-side.
+
+Starting in 2.0.2, this package also ships an opt-in client-side Epiport Security gate check in `src/epiport-gate.ts` covering the five publishing tools (`create_deal`, `update_deal`, `upload_media`, `create_chirp`, `update_chirp`). It is off by default so standard hosts that only set `BILLBOARDBUG_API_KEY` continue to work without extra configuration.
+
+To enable the client-side check in your MCP host environment:
+
+- `EPIPORT_GATE_ENFORCE_MCP=true` (any other value or unset leaves the client-side check off)
+- `EPIPORT_GATE_URL` (required when enabled: `https://` URL, or `http://` for loopback only)
+- `EPIPORT_GATE_SHARED_SECRET` (required when enabled; missing URL or secret fails closed)
+- `EPIPORT_GATE_ACCOUNT_ID` (optional account UUID)
+- `EPIPORT_GATE_SYSTEM_ACCOUNT_ID` (optional reserved system account UUID; cannot be claimed by client calls)
+
 ## Bundle validation and limits
 
 The bundle workflow installs the committed lockfile without lifecycle scripts, audits dependencies, rebuilds, checks generated-file drift and runs helper and mocked upload tests. It packages an allowlisted manifest, package metadata, README, license, rebuilt server/helper and production dependencies. It inspects paths, sizes, selected credential signatures and ZIP integrity, then tests the extracted bundle with mocked networking.
